@@ -2,12 +2,9 @@ package com.maddin.transportapi.components
 
 import com.maddin.transportapi.utils.Identifiable
 import com.maddin.transportapi.utils.Identifier
-import com.maddin.transportapi.utils.IdentifierImpl
 import com.maddin.transportapi.utils.MaybeIdentifiable
 import com.maddin.transportapi.utils.Named
-import com.maddin.transportapi.utils.Searchable
 import com.maddin.transportapi.utils.Translatable
-import com.maddin.transportapi.utils.Translations
 import java.io.Serializable
 import java.util.Locale
 
@@ -27,10 +24,10 @@ fun String.toPlatId(): PlatformIdentifierImpl {
     return PlatformIdentifierImpl(split[0], split[1].toStaId())
 }
 
-interface Platform: MaybeIdentifiable, Named, Translatable {
+interface Platform: Serializable, MaybeIdentifiable, Named, Translatable {
     override val id: PlatformIdentifier?
     override val name: String
-    override fun translate(locale: Locale?, translations: Translations?): String = name
+    override fun translate(locale: Locale?): String = name
 }
 
 open class PlatformImpl(

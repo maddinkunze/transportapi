@@ -85,14 +85,14 @@ interface Searchable {
     fun matches(search: String) : Boolean
 }
 
-typealias Translations = Map<String, String>
-typealias MutableTranslations = MutableMap<String, String>
+//typealias Translations = Map<String, String>
+//typealias MutableTranslations = MutableMap<String, String>
 interface Translatable {
-    fun translate(locale: Locale? = null, translations: Translations? = null): String
+    fun translate(locale: Locale? = null): String
 }
 
 fun String.toTranslatable() = object: Translatable {
-    override fun translate(locale: Locale?, translations: Translations?): String = this@toTranslatable
+    override fun translate(locale: Locale?): String = this@toTranslatable
 }
 
 private fun durationBetween(s: LocalDateTime?, e: LocalDateTime?) = if (s == null || e == null) null else Duration.between(s, e)

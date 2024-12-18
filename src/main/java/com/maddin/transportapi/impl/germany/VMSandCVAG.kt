@@ -15,6 +15,8 @@ import com.maddin.transportapi.components.StationIdentifier
 import com.maddin.transportapi.components.StationImpl
 import com.maddin.transportapi.components.Stop
 import com.maddin.transportapi.components.StopImpl
+import com.maddin.transportapi.endpoints.LocatePOIAPI
+import com.maddin.transportapi.endpoints.POIAPI
 import com.maddin.transportapi.endpoints.POIUseCase
 import com.maddin.transportapi.endpoints.RealtimeAPI
 import com.maddin.transportapi.endpoints.RealtimeRequest
@@ -40,7 +42,7 @@ class VMSandCVAGPOIIdImpl(vmsId: VMSStationId, cvagId: CVAGStationId) : StationI
 }
 
 
-class VMSandCVAG : FusedAPI, SearchPOIAPI, RealtimeAPI, TripSearchAPI by vms {
+class VMSandCVAG : FusedAPI, SearchPOIAPI, RealtimeAPI, POIAPI by vms, TripSearchAPI by vms, LocatePOIAPI by vms {
     companion object {
         private val vms = VMS("Chemnitz")
         private val cvag = CVAG()

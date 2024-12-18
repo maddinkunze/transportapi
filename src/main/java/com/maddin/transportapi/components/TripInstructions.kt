@@ -1,20 +1,20 @@
 package com.maddin.transportapi.components
 
-import com.maddin.transportapi.utils.MutableTranslations
-import com.maddin.transportapi.utils.SameName
+import com.maddin.transportapi.i18n.LanguageBuilder
 import com.maddin.transportapi.utils.Translatable
-import com.maddin.transportapi.utils.Translations
-import com.maddin.transportapi.utils.toTranslatable
+import java.io.Serializable
 import java.util.Locale
-import kotlin.math.absoluteValue
 
-interface TripInstruction : Translatable {
+sealed interface TripInstruction : Serializable, Translatable {
     val path: List<Location>?; get() = null
+
 }
 
-interface WalkInstruction : TripInstruction
+sealed interface WalkInstruction : TripInstruction {
+    override fun translate(locale: Locale?) = LanguageBuilder.translateWalkInstruction(this, locale)
+}
 
-@Suppress("MemberVisibilityCanBePrivate")
+/*@Suppress("MemberVisibilityCanBePrivate")
 abstract class WalkInstructionImpl : WalkInstruction {
     companion object {
         val defaultTranslations = mutableMapOf<String, String>()
@@ -29,7 +29,7 @@ abstract class WalkInstructionImpl : WalkInstruction {
         val DIRECTION_RIGHT by SameName
         val DIRECTION_SHARP_RIGHT by SameName
 
-        init {
+        /*init {
             makeTranslations(defaultTranslations, "clockwise", "counterclockwise", "left", "right", "to the", "sharply", "slightly")
         }
 
@@ -43,20 +43,8 @@ abstract class WalkInstructionImpl : WalkInstruction {
             translations[DIRECTION_RIGHT] = "$toThe $right"
             translations[DIRECTION_SHARP_RIGHT] = "$sharp $toThe $right"
             translations[DIRECTION_SLIGHT_RIGHT] = "$slight $toThe $right"
-        }
+        }*/
 
-        fun verifyTranslations(translations: Translations): List<String> {
-            return defaultTranslations.keys.filter { !translations.containsKey(it) }
-        }
-
-        @Suppress("UNUSED_PARAMETER")
-        fun getTranslation(key: String, locale: Locale?, translations: Translations?): String {
-            return translations?.get(key) ?: defaultTranslations[key] ?: "{$key}"
-        }
-
-        fun createTranslateFunction(key: String) = object : Translatable {
-            override fun translate(locale: Locale?, translations: Translations?): String = getTranslation(key, locale, translations)
-        }
         fun createTranslateUnitDistance(distanceInMeters: Int) = "${distanceInMeters}m".toTranslatable() // TODO
         fun createTranslateUnitDuration(durationInSeconds: Long) = "${durationInSeconds}s".toTranslatable() // TODO
         fun createTranslateUnitAngle(angleInDegrees: Int, includeDirection: Boolean = true): Translatable {
@@ -78,8 +66,8 @@ abstract class WalkInstructionImpl : WalkInstruction {
 
             // return the angle and its direction if known and wanted
             return object: Translatable {
-                override fun translate(locale: Locale?, translations: Translations?): String {
-                    val dir = getTranslation(dirKey, locale, translations)
+                override fun translate(locale: Locale?): String {
+                    val dir = "TODO" //TODO(trans): getTranslation(dirKey, locale, translations)
                     return "${angle}° $dir"
                 }
             }
@@ -88,21 +76,22 @@ abstract class WalkInstructionImpl : WalkInstruction {
 
     abstract val template: String
     open val values: Array<Translatable> = emptyArray()
-    override fun translate(locale: Locale?, translations: Translations?): String {
-        return getTranslation(template, locale, translations).format(locale, *values)
+    override fun translate(locale: Locale?): String {
+        val valuesTranslated = values.map { it.translate(locale) }
+        return "" //TODO(trans) // getTranslation(template, locale, translations).format(locale, *valuesTranslated.toTypedArray())
     }
-}
+}*/
 
 @Suppress("MemberVisibilityCanBePrivate")
 open class WalkInstructionLeave(
     val what: Translatable,
-    val where: Translatable? = null,
+    val where: InstructionPosition? = null,
     val onto: Translatable? = null,
     override val path: List<Location>? = null
-) : WalkInstructionImpl() {
-    constructor(what: Translatable, where: Translatable?=null, onto: Translatable? = null, location: Location) : this(what, where, onto, listOf(location))
+) : WalkInstruction {
+    constructor(what: Translatable, where: InstructionPosition?=null, onto: Translatable? = null, location: Location) : this(what, where, onto, listOf(location))
 
-    companion object {
+    /*companion object {
         val ACTION_LEAVE by SameName
         val ACTION_LEAVE_EXIT by SameName
         val ACTION_LEAVE_ONTO by SameName
@@ -114,37 +103,37 @@ open class WalkInstructionLeave(
             defaultTranslations[ACTION_LEAVE_ONTO] = "Leave %s onto \"%s\""
             defaultTranslations[ACTION_LEAVE_EXIT_ONTO] = "Leave %s (%s) onto \"%s\""
         }
-    }
+    }*/
 
-    private val whereValid = (where != null)
-    private val ontoValid = (onto != null)
+    /*private val whereValid = (where != null)
+    private val ontoValid = (onto != null)*/
 
-    private val mode = when {
+    /*private val mode = when {
         whereValid && ontoValid -> ACTION_LEAVE_EXIT_ONTO
         whereValid -> ACTION_LEAVE_EXIT
         ontoValid -> ACTION_LEAVE_ONTO
         else -> ACTION_LEAVE
-    }
+    }*/
 
-    override val template: String = mode
+    /*override val template: String = mode
     override val values: Array<Translatable> = when (mode) {
         ACTION_LEAVE -> arrayOf(what)
         ACTION_LEAVE_EXIT -> arrayOf(what, where!!)
         ACTION_LEAVE_ONTO -> arrayOf(what, onto!!)
         ACTION_LEAVE_EXIT_ONTO -> arrayOf(what, where!!, onto!!)
         else -> arrayOf()
-    }
+    }*/
 }
 
 @Suppress("MemberVisibilityCanBePrivate")
 open class WalkInstructionEnter (
     val what: Translatable,
-    val where: Translatable? = null,
+    val where: InstructionPosition? = null,
     override val path: List<Location>? = null
-) : WalkInstructionImpl() {
-    constructor(what: Translatable, where: Translatable?=null, location: Location) : this(what, where, listOf(location))
+) : WalkInstruction {
+    constructor(what: Translatable, where: InstructionPosition?=null, location: Location) : this(what, where, listOf(location))
 
-    companion object {
+    /*companion object {
         val ACTION_ENTER by SameName
         val ACTION_ENTER_ENTRY by SameName
 
@@ -152,31 +141,31 @@ open class WalkInstructionEnter (
             defaultTranslations[ACTION_ENTER] = "Enter %s"
             defaultTranslations[ACTION_ENTER_ENTRY] = "Enter %s (%s)"
         }
-    }
+    }*/
 
-    private val mode = when {
+    /*private val mode = when {
         (where != null) -> ACTION_ENTER_ENTRY
         else -> ACTION_ENTER
-    }
+    }*/
 
-    override val template: String = mode
+    /*override val template: String = mode
     override val values: Array<Translatable> = when (mode) {
         ACTION_ENTER -> arrayOf(what)
         ACTION_ENTER_ENTRY -> arrayOf(what, where!!)
         else -> arrayOf()
-    }
+    }*/
 }
 
 @Suppress("MemberVisibilityCanBePrivate")
 open class WalkInstructionGo(
-    val distanceInMeters: Int? = null,
-    val durationInSeconds: Long? = null,
+    val distance: Distance? = null,
+    val duration: Duration? = null,
     val where: Translatable? = null,
     val target: Translatable? = null,
     override val path: List<Location>? = null
-) : WalkInstructionImpl() {
+) : WalkInstruction {
 
-    companion object {
+    /*companion object {
         val ACTION_WALK_DISTANCE by SameName
         val ACTION_WALK_DURATION by SameName
         val ACTION_WALK_ON by SameName
@@ -193,7 +182,7 @@ open class WalkInstructionGo(
         val ACTION_WALK_DISTANCE_DURATION_TO by SameName
         val ACTION_WALK_DISTANCE_DURATION_ON_TO by SameName
 
-        init {
+        /*TODO(trans) init {
             makeTranslations(defaultTranslations, "Walk", "for", "until you reach", "on")
         }
 
@@ -213,15 +202,15 @@ open class WalkInstructionGo(
             translations[ACTION_WALK_DISTANCE_ON_TO] = "$walk %s $on \"%s\" $untilYouReach \"%s\""
             translations[ACTION_WALK_DURATION_ON_TO] = "$walk $forS %s $on \"%s\" $untilYouReach \"%s\""
             translations[ACTION_WALK_DISTANCE_DURATION_ON_TO] = "$walk %s (%s) $on \"%s\" $untilYouReach \"%s\""
-        }
-    }
+        }*/
+    }*/
 
-    private val distanceValid = distanceInMeters != null
-    private val durationValid = durationInSeconds != null
+    /*private val distanceValid = distance != null
+    private val durationValid = duration != null
     private val whereValid = where != null
-    private val targetValid = target != null
+    private val targetValid = target != null*/
 
-    private val mode = when {
+    /*private val mode = when {
         (distanceValid && durationValid && whereValid && targetValid) -> ACTION_WALK_DISTANCE_DURATION_ON_TO
         (distanceValid && durationValid && whereValid) -> ACTION_WALK_DISTANCE_DURATION_ON
         (distanceValid && targetValid && whereValid) -> ACTION_WALK_DISTANCE_ON_TO
@@ -258,7 +247,7 @@ open class WalkInstructionGo(
         ACTION_WALK_DISTANCE_DURATION_ON -> arrayOf(createTranslateUnitDistance(distanceInMeters?:0), createTranslateUnitDuration(durationInSeconds?:0L), where!!)
         ACTION_WALK_DISTANCE_DURATION_ON_TO -> arrayOf(createTranslateUnitDistance(distanceInMeters?:0), createTranslateUnitDuration(durationInSeconds?:0L), where!!, target!!)
         else -> arrayOf()
-    }
+    }*/
 }
 
 // TODO
@@ -289,15 +278,15 @@ open class WalkInstructionWait(val until: LocalDateTime? = null, val event: Tran
 
 @Suppress("MemberVisibilityCanBePrivate")
 open class WalkInstructionTurn(
-    val direction: String? = null,
-    val angle: Int? = null,
+    val direction: TurnDirection? = null,
+    val angle: Angle? = null,
     val onto: Translatable? = null,
     val target: Translatable? = null,
     override val path: List<Location>? = null
-): WalkInstructionImpl() {
-    constructor(direction: String? = null, angle: Int? = null, onto: Translatable? = null, target: Translatable? = null, location: Location) : this(direction, angle, onto, target, listOf(location))
+): WalkInstruction {
+    constructor(direction: TurnDirection? = null, angle: Angle? = null, onto: Translatable? = null, target: Translatable? = null, location: Location) : this(direction, angle, onto, target, listOf(location))
 
-    companion object {
+    /*companion object {
         val ACTION_TURN_DIRECTION by SameName
         val ACTION_TURN_DIRECTION_ANGLE by SameName
         val ACTION_TURN_ANGLE by SameName
@@ -314,7 +303,7 @@ open class WalkInstructionTurn(
         val ACTION_TURN_DIRECTION_ONTO_TO by SameName
         val ACTION_TURN_DIRECTION_ONTO_TO_ANGLE by SameName
 
-        init {
+        /* TODO(trans): init {
             makeTranslations(defaultTranslations, "Turn", "to", "until you are looking at", "onto")
         }
 
@@ -334,15 +323,15 @@ open class WalkInstructionTurn(
             translations[ACTION_TURN_DIRECTION_ANGLE_ONTO] = "$turn %s (%s) $onto %s"
             translations[ACTION_TURN_TO_ANGLE_ONTO] = "$turn $onto %s $untilLookingAt \"%s\" (%s)"
             translations[ACTION_TURN_DIRECTION_ONTO_TO_ANGLE] = "$turn %s (%s) $onto %s $untilLookingAt \"%s\""
-        }
-    }
+        }*/
+    }*/
 
-    private val directionValid = direction != null
+    /*private val directionValid = direction != null
     private val angleValid = angle != null
     private val ontoValid = onto != null
-    private val targetValid = target != null
+    private val targetValid = target != null*/
 
-    private val mode = when {
+    /*private val mode = when {
         (ontoValid && directionValid && angleValid && targetValid) -> ACTION_TURN_DIRECTION_ONTO_TO_ANGLE
         (ontoValid && directionValid && angleValid) -> ACTION_TURN_DIRECTION_ANGLE_ONTO
         (ontoValid && directionValid && targetValid) -> ACTION_TURN_DIRECTION_ONTO_TO
@@ -379,7 +368,7 @@ open class WalkInstructionTurn(
         ACTION_TURN_DIRECTION_ANGLE -> arrayOf(createTranslateFunction(direction?:""), createTranslateUnitAngle(angle?:0))
         ACTION_TURN_DIRECTION_TO_ANGLE -> arrayOf(createTranslateFunction(direction?:""), createTranslateUnitAngle(angle?:0), target!!)
         else -> emptyArray()
-    }
+    }*/
 }
 
 open class InstructedTripConnection(

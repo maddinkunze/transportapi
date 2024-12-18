@@ -5,9 +5,10 @@ import com.maddin.transportapi.utils.IdentifierImpl
 import com.maddin.transportapi.utils.MaybeHasArrivalDeparture
 import com.maddin.transportapi.utils.MaybeIdentifiable
 import com.maddin.transportapi.utils.Translatable
+import java.io.Serializable
 import java.time.LocalDateTime
 
-interface UserReadableInformation : MaybeIdentifiable {
+interface UserReadableInformation : Serializable, MaybeIdentifiable {
     companion object {
         const val FLAG_NONE = 0
         const val FLAG_TYPE_INFORMATION = 1
@@ -29,7 +30,7 @@ interface UserReadableInformation : MaybeIdentifiable {
 }
 
 @Suppress("NewApi")
-interface Stop : MaybeHasArrivalDeparture {
+interface Stop : Serializable, MaybeHasArrivalDeparture {
     val poi: POI
     val station: Station?; get() = poi as? Station
     val platformPlanned: Platform?
@@ -79,7 +80,7 @@ interface ConnectionIdentifier : Identifier
 class ConnectionIdentifierImpl(uuid: String) : IdentifierImpl(uuid), ConnectionIdentifier
 fun String.toConId() = ConnectionIdentifierImpl(this)
 
-interface Connection : MaybeIdentifiable {
+interface Connection : Serializable, MaybeIdentifiable {
     override val id: ConnectionIdentifier?
     val stops: List<Stop>
     val modeOfTransport: ModeOfTransport?

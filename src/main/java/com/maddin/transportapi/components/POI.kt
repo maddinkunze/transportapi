@@ -6,7 +6,6 @@ import com.maddin.transportapi.utils.MaybeIdentifiable
 import com.maddin.transportapi.utils.Named
 import com.maddin.transportapi.utils.Searchable
 import com.maddin.transportapi.utils.Translatable
-import com.maddin.transportapi.utils.Translations
 import java.io.Serializable
 import java.util.Locale
 
@@ -24,7 +23,7 @@ interface POI : Serializable, Searchable, Translatable, MaybeIdentifiable, Named
         return name.contains(search, ignoreCase=true)
     }
 
-    override fun translate(locale: Locale?, translations: Translations?): String = name
+    override fun translate(locale: Locale?): String = name
 }
 
 open class POIImpl(

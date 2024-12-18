@@ -124,7 +124,7 @@ open class LineImpl(
     override var defaultMOTType: MOTType? = null
 ) : Line
 
-interface Direction : Named, Serializable {
+interface Direction : Serializable, Named {
     override val name: String
 }
 
@@ -165,7 +165,7 @@ interface MOTTypeIdentifier : Identifier
 open class MOTTypeIdentifierImpl(uuid: String) : IdentifierImpl(uuid), MOTTypeIdentifier
 fun String.toMOTTId() = MOTTypeIdentifierImpl(this)
 
-interface ModeOfTransportType : MaybeIdentifiable, Serializable {
+interface ModeOfTransportType : MaybeIdentifiable {
     override val id: MOTTypeIdentifier?; get() = null
 }
 typealias MOTType = ModeOfTransportType

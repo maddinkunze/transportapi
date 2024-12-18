@@ -1,7 +1,6 @@
 package com.maddin.transportapi.components
 
 import com.maddin.transportapi.utils.Identifier
-import org.json.JSONWriter
 
 // Just some more interfaces describing the potential types of vehicles
 

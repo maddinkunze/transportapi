@@ -1,18 +1,23 @@
 package com.maddin.transportapi.components
 
+import com.maddin.transportapi.utils.Translatable
 import java.io.Serializable
+import java.util.Locale
 
-interface Location : Serializable
+interface Location : Serializable, Translatable
 
 interface LocationLatLon : Location {
-    val lat: Double;
+    val lat: Double
     val lon: Double
+    override fun translate(locale: Locale?): String {
+        TODO("Not yet implemented")
+    }
 }
 
 open class LocationLatLonImpl(override val lat: Double, override val lon: Double) : LocationLatLon
 
 
-interface LocationArea {
+interface LocationArea : Serializable {
     fun toPolygon() = toPolygon(0.01)
     fun toPolygon(precision: Double) : LocationAreaPolygon
     fun toCircle() = toCircle(1.0)

@@ -10,6 +10,7 @@ import com.maddin.transportapi.components.RealtimeConnection
 import com.maddin.transportapi.components.StationImpl
 import com.maddin.transportapi.components.LocationLatLon
 import com.maddin.transportapi.components.DirectionImpl
+import com.maddin.transportapi.components.InstructionPosition
 import com.maddin.transportapi.components.Line
 import com.maddin.transportapi.components.LineImpl
 import com.maddin.transportapi.components.LineMOT
@@ -40,17 +41,18 @@ import com.maddin.transportapi.components.TripImpl
 import com.maddin.transportapi.endpoints.TripSearchRequest
 import com.maddin.transportapi.components.TripWalkConnection
 import com.maddin.transportapi.components.ModeOfTransport
-import com.maddin.transportapi.components.POIIdentifierImpl
 import com.maddin.transportapi.components.PublicTransport
 import com.maddin.transportapi.components.StationIdentifier
 import com.maddin.transportapi.components.Tram
+import com.maddin.transportapi.components.TurnDirection
 import com.maddin.transportapi.components.Walk
 import com.maddin.transportapi.components.WalkInstruction
 import com.maddin.transportapi.components.WalkInstructionEnter
 import com.maddin.transportapi.components.WalkInstructionGo
-import com.maddin.transportapi.components.WalkInstructionImpl
 import com.maddin.transportapi.components.WalkInstructionLeave
 import com.maddin.transportapi.components.WalkInstructionTurn
+import com.maddin.transportapi.components.toDistanceMeters
+import com.maddin.transportapi.components.toDurationSeconds
 import com.maddin.transportapi.components.toLiVaId
 import com.maddin.transportapi.components.toLineId
 import com.maddin.transportapi.components.toPlatId
@@ -84,9 +86,10 @@ import com.maddin.transportapi.utils.URLBuilder
 import com.maddin.transportapi.utils.optIntNull
 import com.maddin.transportapi.utils.optLongNull
 import com.maddin.transportapi.utils.optStringNull
+import com.maddin.transportapi.utils.toTranslatable
 import com.maddin.transportapi.utils.wrapExceptions
 import org.json.JSONArray
-import java.net.URL
+import java.net.URI
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -172,8 +175,8 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
             .addParam("itdDateDayMonthYear") { info -> info.time?.format(FORMATTER_DATE) }
             .addParam("itdTime") { info -> info.time?.format(FORMATTER_TIME) }
             .addParam("itdTripDateTimeDepArr") { info -> when (info.timeSpec) {
-                TripSearchRequest.TRIP_TIME_DEPARTURE -> "dep"
-                TripSearchRequest.TRIP_TIME_ARRIVAL -> "arr"
+                TripSearchRequest.TimeSpec.DEPARTURE -> "dep"
+                TripSearchRequest.TimeSpec.ARRIVAL -> "arr"
                 else -> null
             } }
 
@@ -207,7 +210,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         handler.add("url station: $requestUrlS")
 
         // get the json response from the server
-        val dataS = URL(requestUrlS).readText()
+        val dataS = URI(requestUrlS).toURL().readText()
         handler.add("data station: $dataS")
         val stationRaw = JSONObject(dataS)
 
@@ -221,7 +224,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         val requestUrlL = urlStopLines.build(request.poiId.uuid)
         handler.add("url lines: $requestUrlL")
 
-        val dataL = URL(requestUrlL).readText()
+        val dataL = URI(requestUrlL).toURL().readText()
         handler.add("data lines: $dataL")
 
         val linesRaw = JSONObject(dataL).optJSONArray("modes") ?: JSONArray()
@@ -236,11 +239,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         val requestUrl = urlStopSearch.build(SearchRequestVMS(request, limitArea))
         handler.add("url: $requestUrl")
 
-        if (request.search.lowercase().endsWith("reichss")) {
-            println("MADDIN101: url $requestUrl")
-        }
-
-        val data = URL(requestUrl).readText()
+        val data = URI(requestUrl).toURL().readText()
         handler.add("data: $data")
         val stationsRaw = JSONObject(data)
 
@@ -254,7 +253,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         val requestUrl = urlRealtime.build(request)
         handler.add("url: $requestUrl")
 
-        val data = URL(requestUrl).readText()
+        val data = URI(requestUrl).toURL().readText()
         handler.add("data: $data")
 
         val obj = JSONObject(data)
@@ -281,7 +280,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         val requestURL = urlStopLocate.build(request.location.toRect())
         handler.add("url: $requestURL")
 
-        val data = URL(requestURL).readText()
+        val data = URI(requestURL).toURL().readText()
         handler.add("data: $data")
 
         val stationsRaw = JSONObject(data).optJSONArray("pins") ?:
@@ -296,7 +295,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         val requestUrl = urlTrip.build(request)
         handler.add("url: $requestUrl")
 
-        val data = URL(requestUrl).readText()
+        val data = URI(requestUrl).toURL().readText()
         handler.add("data: $data")
 
         val tripsRaw = JSONObject(data).optJSONArray("trips") ?:
@@ -310,6 +309,8 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
 
     override fun getSearchTripWaypointCount() = TripSearchAPI.TRIP_SEARCH_WAYPOINT_COUNT_FROM_VIA_TO
 
+    override fun getSearchTripFeatures() = TripSearchAPI.FEATURE_SEARCH_TRIP_CUSTOM_ARRIVAL or TripSearchAPI.FEATURE_SEARCH_TRIP_CUSTOM_DEPARTURE
+
     override fun getConnection(request: ConnectionRequest): ConnectionResponse = wrapExceptions { handler ->
         handler.default = { ConnectionResponseImpl(request=request, connection=null, exceptions=handler.combineExceptions()) }
 
@@ -319,7 +320,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         val requestUrl = urlConnection.build(ConnectionRequestVMS(request, id))
         handler.add("url: $requestUrl")
 
-        val data = URL(requestUrl).readText()
+        val data = URI(requestUrl).toURL().readText()
         handler.add("data: $data")
 
         val connectionRaw = JSONObject(data).optJSONObject("stopSeqCoords") ?:
@@ -348,26 +349,28 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
 
         return when (type) {
             "KEEP" -> WalkInstructionGo(
-                distanceInMeters=obj.optIntNull("dis"),
-                durationInSeconds=obj.optLongNull("tTime"),
+                distance=obj.optIntNull("dis")?.toDistanceMeters(),
+                duration=obj.optLongNull("tTime")?.toDurationSeconds(),
                 where=parseStreet1(obj.optStringNull("name"), handler),
                 path=coords
             )
             "CONTINUE" -> WalkInstructionGo(
-                distanceInMeters=obj.optIntNull("dis"),
-                durationInSeconds=obj.optLongNull("tTime"),
-                where=parseStreet1(obj.optStringNull("name"), handler),
+                distance=obj.optIntNull("dis")?.toDistanceMeters(),
+                duration=obj.optLongNull("tTime")?.toDurationSeconds(),
+                target=parseStreet1(obj.optStringNull("name"), handler),
                 path=coords
             )
             "TURN" -> WalkInstructionTurn(
                 direction=when (obj.optStringNull("dir")) {
-                    "LEFT" -> WalkInstructionImpl.DIRECTION_LEFT
-                    "SLIGHT_LEFT" -> WalkInstructionImpl.DIRECTION_SLIGHT_LEFT
-                    "RIGHT" -> WalkInstructionImpl.DIRECTION_RIGHT
-                    "SLIGHT_RIGHT" -> WalkInstructionImpl.DIRECTION_SLIGHT_RIGHT
+                    "LEFT" -> TurnDirection.LEFT
+                    "SLIGHT_LEFT" -> TurnDirection.SLIGHT_LEFT
+                    "SHARP_LEFT" -> TurnDirection.SHARP_LEFT
+                    "RIGHT" -> TurnDirection.RIGHT
+                    "SLIGHT_RIGHT" -> TurnDirection.SLIGHT_RIGHT
+                    "SHARP_RIGHT" -> TurnDirection.SHARP_RIGHT
                     else -> null
                 },
-                onto=parseStreet1(obj.optStringNull("name"), handler),
+                target=parseStreet1(obj.optStringNull("name"), handler),
                 path=coords
             )
             "LEAVE" -> {
@@ -396,18 +399,22 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
         return StreetImpl(name=name)
     }
 
-    private class EntryOrExit(val what: Translatable, val where: Translatable?)
+    private class EntryOrExit(val what: Translatable, val where: InstructionPosition?)
     private val regexLeave = Regex("((Ausstieg|Einstieg) )?(?<what>([0-9a-zA-Z\\u00F0-\\u02AF ](?!(rechts|links)))*)( (?<where>rechts|links))?")
     @Suppress("UNUSED_PARAMETER")
     private fun parseEntryOrExit1(name: String, handler: ExceptionHandler<*>): EntryOrExit {
         val matches = regexLeave.matchEntire(name)?.groups
 
         val what = matches?.get("what")?.value ?: ""
-        val where = matches?.get("where")?.value
+        val where = when (matches?.get("where")?.value) {
+            "rechts" -> InstructionPosition.RIGHT
+            "links" -> InstructionPosition.LEFT
+            else -> null
+        }
 
         return EntryOrExit(
-            WalkInstructionImpl.createTranslateFunction(what), // TODO
-            where?.let { WalkInstructionImpl.createTranslateFunction(it) }
+            what.toTranslatable(),
+            where
         )
     }
 
