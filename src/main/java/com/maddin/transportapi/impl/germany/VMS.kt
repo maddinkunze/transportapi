@@ -170,6 +170,7 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
             .setHost(hostBase).addPaths(pathBase, "XSLT_TRIP_REQUEST2")
             .addParams(paramCoordOutput, paramOutputJson, "type_origin=any", "type_destination=any")
             .addParam("nameInfo_origin") { info -> info.identifiableStartId.uuid }
+            .addParam("type_via") { info -> info.firstIdentifiableViaId?.let { "any" } }
             .addParam("nameInfo_via") { info -> info.firstIdentifiableViaId?.uuid }
             .addParam("nameInfo_destination") { info -> info.identifiableEndId.uuid }
             .addParam("itdDateDayMonthYear") { info -> info.time?.format(FORMATTER_DATE) }

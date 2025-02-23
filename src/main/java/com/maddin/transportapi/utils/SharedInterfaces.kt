@@ -95,8 +95,10 @@ interface Translatable {
     fun translate(locale: Locale? = null): String
 }
 
-fun String.toTranslatable() = object: Translatable {
-    override fun translate(locale: Locale?): String = this@toTranslatable
+fun String.toTranslatable(): Translatable {
+    return object: Translatable, Serializable {
+        override fun translate(locale: Locale?): String = this@toTranslatable
+    }
 }
 
 private fun durationBetween(s: LocalDateTime?, e: LocalDateTime?) = if (s == null || e == null) null else Duration.between(s, e)

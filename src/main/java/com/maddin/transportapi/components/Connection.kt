@@ -93,6 +93,7 @@ interface Connection : Serializable, MaybeIdentifiable {
     }
 
     val isCancelled: Boolean; get() = (flags and FLAG_CANCELLED) > 0
+    val estimatedPath: List<LocationLatLon>; get() = path ?: stops.mapNotNull { it.poi.location as? LocationLatLon }
 }
 
 open class ConnectionImpl(

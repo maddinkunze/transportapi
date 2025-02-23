@@ -165,7 +165,7 @@ interface MOTTypeIdentifier : Identifier
 open class MOTTypeIdentifierImpl(uuid: String) : IdentifierImpl(uuid), MOTTypeIdentifier
 fun String.toMOTTId() = MOTTypeIdentifierImpl(this)
 
-interface ModeOfTransportType : MaybeIdentifiable {
+interface ModeOfTransportType : Serializable, MaybeIdentifiable {
     override val id: MOTTypeIdentifier?; get() = null
 }
 typealias MOTType = ModeOfTransportType
