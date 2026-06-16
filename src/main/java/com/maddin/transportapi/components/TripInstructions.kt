@@ -287,15 +287,27 @@ open class WalkInstructionWait(val until: LocalDateTime? = null, val event: Tran
     }
 }*/
 
+enum class TurnDirection {
+    AROUND,
+    CLOCKWISE,
+    COUNTERCLOCKWISE,
+    SLIGHT_LEFT,
+    LEFT,
+    SHARP_LEFT,
+    SLIGHT_RIGHT,
+    RIGHT,
+    SHARP_RIGHT,
+}
+
 @Suppress("MemberVisibilityCanBePrivate")
 open class WalkInstructionTurn(
-    val direction: String? = null,
+    val direction: TurnDirection? = null,
     val angle: Int? = null,
     val onto: Translatable? = null,
     val target: Translatable? = null,
     override val path: List<Location>? = null
 ): WalkInstructionImpl() {
-    constructor(direction: String? = null, angle: Int? = null, onto: Translatable? = null, target: Translatable? = null, location: Location) : this(direction, angle, onto, target, listOf(location))
+    constructor(direction: TurnDirection? = null, angle: Int? = null, onto: Translatable? = null, target: Translatable? = null, location: Location) : this(direction, angle, onto, target, listOf(location))
 
     companion object {
         val ACTION_TURN_DIRECTION by SameName
@@ -365,19 +377,19 @@ open class WalkInstructionTurn(
 
     override val values: Array<Translatable> = when (mode) {
         ACTION_TURN_ONTO_TO -> arrayOf(onto!!, target!!)
-        ACTION_TURN_DIRECTION_ONTO -> arrayOf(createTranslateFunction(direction?:""), onto!!)
+        ACTION_TURN_DIRECTION_ONTO -> arrayOf(createTranslateFunction(direction?.name?:""), onto!!)
         ACTION_TURN_ANGLE_ONTO -> arrayOf(createTranslateUnitAngle(angle?:0), onto!!)
         ACTION_TURN_TO_ANGLE_ONTO -> arrayOf(onto!!, target!!, createTranslateUnitAngle(angle?:0))
-        ACTION_TURN_DIRECTION_ONTO_TO -> arrayOf(createTranslateFunction(direction?:""), onto!!, target!!)
-        ACTION_TURN_DIRECTION_ANGLE_ONTO -> arrayOf(createTranslateFunction(direction?:""), createTranslateUnitAngle(angle?:0), onto!!)
-        ACTION_TURN_DIRECTION_ONTO_TO_ANGLE -> arrayOf(createTranslateFunction(direction?:""), createTranslateUnitAngle(angle?:0), onto!!, target!!)
+        ACTION_TURN_DIRECTION_ONTO_TO -> arrayOf(createTranslateFunction(direction?.name?:""), onto!!, target!!)
+        ACTION_TURN_DIRECTION_ANGLE_ONTO -> arrayOf(createTranslateFunction(direction?.name?:""), createTranslateUnitAngle(angle?:0), onto!!)
+        ACTION_TURN_DIRECTION_ONTO_TO_ANGLE -> arrayOf(createTranslateFunction(direction?.name?:""), createTranslateUnitAngle(angle?:0), onto!!, target!!)
         ACTION_TURN_TO -> arrayOf(target!!)
-        ACTION_TURN_DIRECTION -> arrayOf(createTranslateFunction(direction?:""))
+        ACTION_TURN_DIRECTION -> arrayOf(createTranslateFunction(direction?.name?:""))
         ACTION_TURN_ANGLE -> arrayOf(createTranslateUnitAngle(angle?:0))
         ACTION_TURN_TO_ANGLE -> arrayOf(target!!, createTranslateUnitAngle(angle?:0))
-        ACTION_TURN_DIRECTION_TO -> arrayOf(createTranslateFunction(direction?:""), target!!)
-        ACTION_TURN_DIRECTION_ANGLE -> arrayOf(createTranslateFunction(direction?:""), createTranslateUnitAngle(angle?:0))
-        ACTION_TURN_DIRECTION_TO_ANGLE -> arrayOf(createTranslateFunction(direction?:""), createTranslateUnitAngle(angle?:0), target!!)
+        ACTION_TURN_DIRECTION_TO -> arrayOf(createTranslateFunction(direction?.name?:""), target!!)
+        ACTION_TURN_DIRECTION_ANGLE -> arrayOf(createTranslateFunction(direction?.name?:""), createTranslateUnitAngle(angle?:0))
+        ACTION_TURN_DIRECTION_TO_ANGLE -> arrayOf(createTranslateFunction(direction?.name?:""), createTranslateUnitAngle(angle?:0), target!!)
         else -> emptyArray()
     }
 }

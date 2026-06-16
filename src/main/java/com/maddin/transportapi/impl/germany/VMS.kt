@@ -44,6 +44,7 @@ import com.maddin.transportapi.components.POIIdentifierImpl
 import com.maddin.transportapi.components.PublicTransport
 import com.maddin.transportapi.components.StationIdentifier
 import com.maddin.transportapi.components.Tram
+import com.maddin.transportapi.components.TurnDirection
 import com.maddin.transportapi.components.Walk
 import com.maddin.transportapi.components.WalkInstruction
 import com.maddin.transportapi.components.WalkInstructionEnter
@@ -172,8 +173,8 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
             .addParam("itdDateDayMonthYear") { info -> info.time?.format(FORMATTER_DATE) }
             .addParam("itdTime") { info -> info.time?.format(FORMATTER_TIME) }
             .addParam("itdTripDateTimeDepArr") { info -> when (info.timeSpec) {
-                TripSearchRequest.TRIP_TIME_DEPARTURE -> "dep"
-                TripSearchRequest.TRIP_TIME_ARRIVAL -> "arr"
+                TripSearchRequest.TimeSpec.DEPARTURE -> "dep"
+                TripSearchRequest.TimeSpec.ARRIVAL -> "arr"
                 else -> null
             } }
 
@@ -361,10 +362,10 @@ class VMS(private val limitArea: String) : CachedPOIAPI, CachedSearchPOIAPI, Loc
             )
             "TURN" -> WalkInstructionTurn(
                 direction=when (obj.optStringNull("dir")) {
-                    "LEFT" -> WalkInstructionImpl.DIRECTION_LEFT
-                    "SLIGHT_LEFT" -> WalkInstructionImpl.DIRECTION_SLIGHT_LEFT
-                    "RIGHT" -> WalkInstructionImpl.DIRECTION_RIGHT
-                    "SLIGHT_RIGHT" -> WalkInstructionImpl.DIRECTION_SLIGHT_RIGHT
+                    "LEFT" -> TurnDirection.LEFT
+                    "SLIGHT_LEFT" -> TurnDirection.SLIGHT_LEFT
+                    "RIGHT" -> TurnDirection.RIGHT
+                    "SLIGHT_RIGHT" -> TurnDirection.SLIGHT_RIGHT
                     else -> null
                 },
                 onto=parseStreet1(obj.optStringNull("name"), handler),

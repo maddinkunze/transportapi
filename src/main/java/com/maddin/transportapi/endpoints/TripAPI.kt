@@ -36,11 +36,11 @@ interface TripSearchRequest : APIRequest {
     val waypoints: List<POI>
     val waypointsIdentifiable: List<POI>; get() = waypoints.filter { it.id != null }
     val time: LocalDateTime?; get() = null
-    val timeSpec: String?; get() = null
+    val timeSpec: TimeSpec?; get() = null
 
-    companion object {
-        const val TRIP_TIME_DEPARTURE = "depart"
-        const val TRIP_TIME_ARRIVAL = "arrive"
+    enum class TimeSpec {
+        DEPARTURE,
+        ARRIVAL,
     }
 
     val start; get() = waypoints[0]
@@ -65,8 +65,8 @@ interface TripSearchRequest : APIRequest {
 
     fun getRequiredFeatures(): Int {
         var features = TripSearchAPI.FEATURE_SEARCH_TRIP_NONE
-        if ((time != null) && (timeSpec == TRIP_TIME_DEPARTURE)) { features = features or TripSearchAPI.FEATURE_SEARCH_TRIP_CUSTOM_DEPARTURE }
-        if ((time != null) && (timeSpec == TRIP_TIME_ARRIVAL)) { features = features or TripSearchAPI.FEATURE_SEARCH_TRIP_CUSTOM_ARRIVAL }
+        if ((time != null) && (timeSpec == TimeSpec.DEPARTURE)) { features = features or TripSearchAPI.FEATURE_SEARCH_TRIP_CUSTOM_DEPARTURE }
+        if ((time != null) && (timeSpec == TimeSpec.ARRIVAL)) { features = features or TripSearchAPI.FEATURE_SEARCH_TRIP_CUSTOM_ARRIVAL }
         if (waypoints.size != waypointsIdentifiable.size) { features = features or TripSearchAPI.FEATURE_SEARCH_TRIP_UNIDENTIFIABLE_POIS }
         return features
     }
@@ -74,7 +74,7 @@ interface TripSearchRequest : APIRequest {
 class TripSearchRequestImpl(
     override val waypoints: List<POI>,
     override var time: LocalDateTime?=null,
-    override var timeSpec: String?=null
+    override var timeSpec: TripSearchRequest.TimeSpec?=null
 ) : TripSearchRequest
 
 interface TripSearchResponse : APIResponse {

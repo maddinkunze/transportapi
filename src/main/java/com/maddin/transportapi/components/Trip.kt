@@ -4,12 +4,14 @@ import com.maddin.transportapi.utils.Identifier
 import com.maddin.transportapi.utils.IdentifierImpl
 import com.maddin.transportapi.utils.MaybeHasStartAndEnd
 import com.maddin.transportapi.utils.MaybeIdentifiable
+import java.io.Serializable
 
 interface TripConnection: Connection, MaybeHasStartAndEnd {
     val from: Stop; get() = stops.first()
     val to: Stop; get() = stops.last()
     val stopCount; get() = stops.size
     val stopCountBetween; get() = stops.size - 2
+    val stopsBetween; get() = stops.drop(1).dropLast(1)
 
     override val startPlanned; get() = stops.firstNotNullOfOrNull { it.estimateDeparturePlanned() }
     override val startActual; get() = stops.firstNotNullOfOrNull { it.estimateDepartureActual() }
@@ -32,7 +34,7 @@ open class TripIdentifierImpl(uuid: String) : IdentifierImpl(uuid), TripIdentifi
 fun String.toTripId() = TripIdentifierImpl(this)
 
 
-interface Trip : MaybeIdentifiable, MaybeHasStartAndEnd {
+interface Trip : MaybeIdentifiable, MaybeHasStartAndEnd, Serializable {
     override val id: TripIdentifier?
     val connections: List<TripConnection>
 

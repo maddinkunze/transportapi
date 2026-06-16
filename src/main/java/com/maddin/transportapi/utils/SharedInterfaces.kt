@@ -49,6 +49,12 @@ interface Identifier : Serializable {
     }
 }
 
+fun Identifier?.sameAs(other: Any?): Boolean {
+    this ?: return false
+    if (other !is Identifier) { return false }
+    return this.uuid == other.uuid
+}
+
 open class IdentifierImpl(override val uuid: String) : Identifier {
     override fun equals(other: Any?): Boolean { return when (other) {
         is Identifier -> other.uuid == uuid
@@ -67,6 +73,12 @@ open class IdentifierImpl(override val uuid: String) : Identifier {
 
 interface MaybeIdentifiable {
     val id: Identifier?
+}
+
+fun MaybeIdentifiable?.sameAs(other: Any?): Boolean {
+    this ?: return false
+    if (other !is MaybeIdentifiable) return false
+    return this.id.sameAs(other.id)
 }
 
 interface Identifiable : MaybeIdentifiable  {
